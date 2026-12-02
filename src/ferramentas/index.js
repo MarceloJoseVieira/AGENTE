@@ -128,32 +128,6 @@ async function consultarEstado(args, homeAssistant) {
     };
 }
 
-function solicitarLigarTvGloboplay() {
-    return {
-        ok: false,
-        confirmation_required: true,
-        action: 'execute_script',
-        script_id: 'script.ligar_tv_e_abrir_globoplay',
-        message:
-            'Foi solicitada a execução do script que liga a TV da sala ' +
-            'e abre o Globoplay. Nenhuma ação foi executada. ' +
-            'É necessária uma confirmação explícita do usuário.'
-    };
-}
-
-function solicitarDesligarTv() {
-    return {
-        ok: false,
-        confirmation_required: true,
-        action: 'execute_script',
-        script_id: 'script.desligar_tv_da_sala',
-        message:
-            'Foi solicitada a execução do script que desliga a TV da sala. ' +
-            'Nenhuma ação foi executada. ' +
-            'É necessária uma confirmação explícita do usuário.'
-    };
-}
-
 async function executeTool(name, args, homeAssistant) {
     if (name === 'consultar_estado') {
         return consultarEstado(args, homeAssistant);
@@ -242,26 +216,10 @@ async function executarScriptDesligarTv(homeAssistant) {
     };
 }
 
-async function executeConfirmedTool(name, homeAssistant) {
-    if (name === 'solicitar_ligar_tv_globoplay') {
-        return executarScriptTvGloboplay(homeAssistant);
-    }
-
-    if (name === 'solicitar_desligar_tv') {
-        return executarScriptDesligarTv(homeAssistant);
-    }
-
-    return {
-        ok: false,
-        error: `Ação confirmada não autorizada: ${name}`
-    };
-}
-
 
 module.exports = {
     allowedEntities,
     allowedScripts,
     toolDefinitions,
     executeTool,
-    executeConfirmedTool
 };
