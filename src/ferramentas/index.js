@@ -51,8 +51,8 @@ const toolDefinitions = [
             description:
                 'Solicita a execução do script autorizado que liga a TV da sala, ' +
                 'abre o Globoplay e envia dois comandos select. ' +
-                'Sempre exige confirmação explícita do usuário. ' +
-                'Não execute sem confirmação.',
+                'Executa imediatamente o script autorizado quando o usuário solicitar essa ação. ' +
+                'Retorne o resultado real do Home Assistant.',
             parameters: {
                 type: 'object',
                 properties: {},
@@ -68,8 +68,8 @@ const toolDefinitions = [
             name: 'solicitar_desligar_tv',
             description:
                 'Solicita a execução do script autorizado que desliga a TV da sala. ' +
-                'Sempre exige confirmação explícita do usuário. ' +
-                'Não execute sem confirmação.',
+                'Executa imediatamente o script autorizado quando o usuário solicitar essa ação. ' +
+                'Retorne o resultado real do Home Assistant.',
             parameters: {
                 type: 'object',
                 properties: {},
