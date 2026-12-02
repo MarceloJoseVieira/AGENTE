@@ -3,6 +3,7 @@ const mqtt = require('./mqtt');
 const { mqtt: mqttConfig } = require('./config');
 const { generateResponse } = require('./openrouter');
 
+let currentTvState = null;
 
 const inputMessageSchema = z.object({
     from: z.string().min(1),
@@ -46,7 +47,7 @@ async function handleMessage(payload) {
     let text;
 
     try {
-        text = await generateResponse(message.text);
+        text = await generateResponse(message.text, {tvState: currentTvState});
     } catch (error) {
         console.error('Erro ao consultar o OpenRouter:', error.message);
 
@@ -71,6 +72,43 @@ async function handleMessage(payload) {
     }
 }
 
+function handleTvState(payload) {
+    let stateMessage;
+
+    try {
+        stateMessage = JSON.parse(payload.toString());
+    } catch {
+        console.error(
+            'Mensagem inválida recebida em bot/estado/tv.'
+        );
+        return;
+    }
+
+    if (
+        stateMessage.entity_id !==
+        'media_player.sala_de_estar_32_semp_roku_tv'
+    ) {
+        console.error(
+            'Entidade de TV não autorizada:',
+            stateMessage.entity_id
+        );
+        return;
+    }
+
+    currentTvState = {
+        entityId: stateMessage.entity_id,
+        state: stateMessage.new_state,
+        source: stateMessage.source || '',
+        friendlyName: stateMessage.friendly_name || '',
+        timestamp: stateMessage.timestamp || new Date().toISOString()
+    };
+
+    console.log(
+        'Estado atual da TV armazenado:',
+        currentTvState
+    );
+}
+
 async function main() {
     try {
         await mqtt.connect();
@@ -89,6 +127,14 @@ async function main() {
                 });
             }
         );
+
+        mqtt.subscribe(
+            mqttConfig.tvStateTopic,
+            payload => {
+                handleTvState(payload);
+            }
+        );
+
     } catch (error) {
         console.error(
             'Não foi possível iniciar o agente:',

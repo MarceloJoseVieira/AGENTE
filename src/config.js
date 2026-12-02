@@ -17,7 +17,8 @@ module.exports = {
         password: process.env.MQTT_PASSWORD || undefined,
         clientId: process.env.MQTT_CLIENT_ID || `agente-${Date.now()}`,
         inputTopic: 'bot/entrada',
-        outputTopic: 'bot/saida'
+        outputTopic: 'bot/saida',
+        tvStateTopic: 'bot/estado/tv'
     },
 
     openrouter: {

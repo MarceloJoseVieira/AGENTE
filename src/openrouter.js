@@ -221,17 +221,29 @@ function extractText(message) {
     throw new Error('OpenRouter retornou uma resposta vazia.');
 }
 
-async function generateResponse(userText) {
+async function generateResponse(userText, context = {}) {
     const messages = [
         {
             role: 'system',
             content: SYSTEM_PROMPT
-        },
-        {
-            role: 'user',
-            content: userText
         }
     ];
+
+    if (context.tvState) {
+        messages.push({
+            role: 'system',
+            content:
+                'Estado atual conhecido da TV, recebido do Home Assistant: ' +
+                JSON.stringify(context.tvState) +
+                '. Use esses dados somente como estado conhecido. ' +
+                'Se não houver estado disponível, informe isso claramente.'
+        });
+    }
+
+    messages.push({
+        role: 'user',
+        content: userText
+    });
 
     const firstResponse = await requestWithRetry(
         messages,
