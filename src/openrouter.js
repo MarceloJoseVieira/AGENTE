@@ -17,18 +17,15 @@ Você pode solicitar as seguintes ações:
 - ligar a TV da sala e abrir o Globoplay;
 - desligar a TV da sala.
 
-Toda ação de controle exige confirmação explícita do usuário.
-A solicitação de uma ação não significa que ela foi executada.
+As ações de controle autorizadas são executadas imediatamente
+quando a ferramenta correspondente for chamada.
 
-Quando uma ferramenta retornar confirmation_required=true:
-- informe exatamente qual ação foi solicitada;
-- diga que nenhuma ação foi executada ainda;
-- peça uma confirmação objetiva;
-- não diga que a ação foi concluída.
+Nunca peça confirmação adicional ao usuário.
+Nunca diga que uma ação foi concluída antes de receber
+o resultado real da ferramenta e do Home Assistant.
 
-Nunca execute, simule ou invente uma ação.
-Nunca diga que a TV foi ligada, desligada ou que o Globoplay foi aberto
-antes de receber o resultado real do Home Assistant.
+Nunca invente, simule ou presuma o resultado de uma ação.
+Se a ferramenta retornar erro, informe o erro claramente ao usuário.
 
 Não escolha entidades, serviços, comandos, atrasos ou parâmetros diferentes
 dos definidos pelas ferramentas.
@@ -198,11 +195,30 @@ async function requestWithRetry(messages, options = {}) {
 function extractText(message) {
     const content = message?.content;
 
-    if (typeof content !== 'string' || !content.trim()) {
-        throw new Error('OpenRouter retornou uma resposta vazia.');
+    if (typeof content === 'string' && content.trim()) {
+        return content.trim();
     }
 
-    return content.trim();
+    if (Array.isArray(content)) {
+        const text = content
+            .map(part => {
+                if (typeof part === 'string') {
+                    return part;
+                }
+
+                return typeof part?.text === 'string'
+                    ? part.text
+                    : '';
+            })
+            .join(' ')
+            .trim();
+
+        if (text) {
+            return text;
+        }
+    }
+
+    throw new Error('OpenRouter retornou uma resposta vazia.');
 }
 
 async function generateResponse(userText) {
@@ -306,7 +322,19 @@ async function generateResponse(userText) {
         );
     }
 
-    return extractText(finalAssistantMessage);
+    let finalText;
+
+    try {
+        finalText = extractText(finalAssistantMessage);
+    } catch (error) {
+        if (typeof toolResult?.message !== 'string') {
+            throw error;
+        }
+
+        finalText = toolResult.message;
+    }
+
+    return finalText;
 }
 
 module.exports = {

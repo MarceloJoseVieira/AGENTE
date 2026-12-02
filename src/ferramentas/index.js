@@ -160,11 +160,11 @@ async function executeTool(name, args, homeAssistant) {
     }
 
     if (name === 'solicitar_ligar_tv_globoplay') {
-        return solicitarLigarTvGloboplay();
+        return executarScriptTvGloboplay(homeAssistant);
     }
 
     if (name === 'solicitar_desligar_tv') {
-        return solicitarDesligarTv();
+        return executarScriptDesligarTv(homeAssistant);
     }
 
     return {
