@@ -6,7 +6,16 @@ const client = mqtt.connect(config.url, {
     username: config.username,
     password: config.password,
     clean: true,
-    reconnectPeriod: 5000
+    reconnectPeriod: 5000,
+    will: {
+        topic: config.statusTopic,
+        payload: JSON.stringify({
+            status: 'offline',
+            timestamp: new Date().toISOString()
+        }),
+        qos: 1,
+        retain: true
+    }
 });
 
 function connect() {
@@ -50,12 +59,15 @@ function subscribe(topic, handler) {
     });
 }
 
-function publish(topic, payload) {
+function publish(topic, payload, options = {}) {
     return new Promise((resolve, reject) => {
         client.publish(
             topic,
             JSON.stringify(payload),
-            { qos: 1 },
+            {
+                qos: 1,
+                ...options
+            },
             error => {
                 if (error) {
                     reject(error);

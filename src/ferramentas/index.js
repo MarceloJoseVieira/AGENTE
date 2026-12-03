@@ -21,6 +21,24 @@ const consultarEstadoArgsSchema = z.object({
         )
 }).strict();
 
+const consultarHistoricoArgsSchema = z.object({
+    entity_id: z
+        .string()
+        .min(1)
+        .refine(
+            entityId => (
+                entityId === 'sensor.temperatura_virtual' ||
+                entityId === 'sensor.umidade_virtual'
+            ),
+            'Entidade não autorizada para histórico'
+        ),
+    horas: z
+        .number()
+        .int()
+        .min(1)
+        .max(24)
+}).strict();
+
 const toolDefinitions = [
     {
         type: 'function',
@@ -78,7 +96,40 @@ const toolDefinitions = [
                 additionalProperties: false
             }
         }
-    }
+    },
+
+    {
+        type: 'function',
+        function: {
+            name: 'consultar_historico',
+            description:
+                'Consulta o histórico de temperatura ou umidade de uma entidade autorizada ' +
+                'no Home Assistant e retorna mínimo, máximo, média e tendência.',
+            parameters: {
+                type: 'object',
+                properties: {
+                    entity_id: {
+                        type: 'string',
+                        enum: [
+                            'sensor.temperatura_virtual',
+                            'sensor.umidade_virtual'
+                        ],
+                        description:
+                            'Entidade de temperatura ou umidade autorizada'
+                    },
+                    horas: {
+                        type: 'integer',
+                        minimum: 1,
+                        maximum: 24,
+                        description:
+                            'Quantidade de horas anteriores a consultar'
+                    }
+                },
+                required: ['entity_id', 'horas'],
+                additionalProperties: false
+            }
+        }
+    },
 
 ];
 
@@ -129,6 +180,102 @@ async function consultarEstado(args, homeAssistant) {
     };
 }
 
+async function consultarHistorico(args, homeAssistant) {
+    const parsed = consultarHistoricoArgsSchema.safeParse(args);
+
+    if (!parsed.success) {
+        return {
+            ok: false,
+            error:
+                'A entidade ou o intervalo solicitado não está autorizado.'
+        };
+    }
+
+    const {
+        entity_id: entityId,
+        horas
+    } = parsed.data;
+
+    const startTime = new Date(
+        Date.now() - horas * 60 * 60 * 1_000
+    );
+
+    const query = new URLSearchParams({
+        filter_entity_id: entityId,
+        minimal_response: 'true',
+        no_attributes: 'true'
+    });
+
+    const response = await fetch(
+        `${homeAssistant.url}/api/history/period/` +
+        `${encodeURIComponent(startTime.toISOString())}?${query}`,
+        {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${homeAssistant.token}`,
+                'Content-Type': 'application/json'
+            }
+        }
+    );
+
+    const data = await response.json().catch(() => []);
+
+    if (!response.ok) {
+        return {
+            ok: false,
+            error: `Home Assistant retornou HTTP ${response.status}.`
+        };
+    }
+
+    const records = Array.isArray(data)
+        ? data.flat()
+        : [];
+
+    const values = records
+        .map(record => Number(record?.state))
+        .filter(value => Number.isFinite(value));
+
+    if (values.length === 0) {
+        return {
+            ok: false,
+            entity_id: entityId,
+            periodo_horas: horas,
+            error:
+                'Não há dados numéricos disponíveis para o período solicitado.'
+        };
+    }
+
+    const first = values[0];
+    const last = values[values.length - 1];
+
+    let tendencia = 'estável';
+
+    if (last > first) {
+        tendencia = 'alta';
+    } else if (last < first) {
+        tendencia = 'queda';
+    }
+
+    const minimum = Math.min(...values);
+    const maximum = Math.max(...values);
+    const average =
+        values.reduce((total, value) => total + value, 0) /
+        values.length;
+
+    return {
+        ok: true,
+        entity_id: entityId,
+        periodo_horas: horas,
+        amostras: values.length,
+        minimo: Number(minimum.toFixed(2)),
+        maximo: Number(maximum.toFixed(2)),
+        media: Number(average.toFixed(2)),
+        primeiro_valor: Number(first.toFixed(2)),
+        ultimo_valor: Number(last.toFixed(2)),
+        tendencia
+    };
+}
+
 async function executeTool(name, args, homeAssistant) {
     if (name === 'consultar_estado') {
         return consultarEstado(args, homeAssistant);
@@ -140,6 +287,10 @@ async function executeTool(name, args, homeAssistant) {
 
     if (name === 'solicitar_desligar_tv') {
         return executarScriptDesligarTv(homeAssistant);
+    }
+
+    if (name === 'consultar_historico') {
+        return consultarHistorico(args, homeAssistant);
     }
 
     return {

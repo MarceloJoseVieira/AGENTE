@@ -116,6 +116,22 @@ async function main() {
         console.log('Agente conectado ao MQTT:', mqttConfig.url);
         console.log('Modelo OpenRouter:', process.env.OPENROUTER_MODEL);
 
+        await mqtt.publish(
+            mqttConfig.statusTopic,
+            {
+                status: 'online',
+                timestamp: new Date().toISOString()
+            },
+            {
+                retain: true
+            }
+        );
+
+        console.log(
+            'Status do agente publicado em:',
+            mqttConfig.statusTopic
+        );
+
         mqtt.subscribe(
             mqttConfig.inputTopic,
             payload => {
@@ -134,6 +150,24 @@ async function main() {
                 handleTvState(payload);
             }
         );
+
+        setInterval(() => {
+            mqtt.publish(
+                mqttConfig.statusTopic,
+                {
+                    status: 'online',
+                    timestamp: new Date().toISOString()
+                },
+                {
+                    retain: true
+                }
+            ).catch(error => {
+                console.error(
+                    'Erro ao publicar heartbeat do agente:',
+                    error.message
+                );
+            });
+        }, 30_000);
 
     } catch (error) {
         console.error(
