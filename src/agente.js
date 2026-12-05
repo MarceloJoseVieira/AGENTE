@@ -5,6 +5,10 @@ const { generateResponse } = require('./openrouter');
 
 let currentTvState = null;
 
+/**
+ * Contrato esperado no tópico bot/entrada.
+ * O schema rejeita campos extras e impede payloads incompletos.
+ */
 const inputMessageSchema = z.object({
     from: z.string().min(1),
     chatId: z.string().min(1),
@@ -16,6 +20,10 @@ const inputMessageSchema = z.object({
     timestamp: z.string().optional()
 }).strict();
 
+/**
+ * Processa uma mensagem MQTT enviada pelo bot WhatsApp.
+ * O fluxo é: decodificar JSON, validar, consultar o LLM e publicar a resposta.
+ */
 async function handleMessage(payload) {
     let rawMessage;
 
@@ -72,6 +80,10 @@ async function handleMessage(payload) {
     }
 }
 
+/**
+ * Processa notificações de estado da TV publicadas pelo Home Assistant.
+ * Esse fluxo não chama o LLM; apenas atualiza o contexto local do agente.
+ */
 function handleTvState(payload) {
     let stateMessage;
 
@@ -109,6 +121,9 @@ function handleTvState(payload) {
     );
 }
 
+/**
+ * Inicializa o agente: conecta ao MQTT e registra os handlers dos tópicos.
+ */
 async function main() {
     try {
         await mqtt.connect();

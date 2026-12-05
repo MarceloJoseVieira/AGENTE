@@ -8,6 +8,9 @@ const {
     executeTool
 } = require('./ferramentas');
 
+/**
+ * Instruções permanentes do agente.
+ */
 const SYSTEM_PROMPT = `
 Você é um assistente de automação residencial integrado ao WhatsApp.
 
@@ -71,6 +74,10 @@ function getRetryAfterMs(response) {
     return DEFAULT_RATE_LIMIT_COOLDOWN_MS;
 }
 
+/**
+ * Faz uma chamada HTTP ao endpoint chat/completions do OpenRouter.
+ * O parâmetro allowTools controla se o modelo pode solicitar ferramentas.
+ */
 async function requestOpenRouter(messages, options = {}) {
     const response = await fetch(
         `${config.baseUrl}/chat/completions`,
@@ -141,6 +148,10 @@ async function requestOpenRouter(messages, options = {}) {
     return data;
 }
 
+/**
+ * Executa a requisição com proteção contra cooldown e retry limitado para
+ * falhas transitórias do provedor ou da rede.
+ */
 async function requestWithRetry(messages, options = {}) {
     const now = Date.now();
 
@@ -192,6 +203,9 @@ async function requestWithRetry(messages, options = {}) {
     }
 }
 
+/**
+ * Extrai texto de respostas que podem vir como string ou array de conteúdo.
+ */
 function extractText(message) {
     const content = message?.content;
 
@@ -221,6 +235,10 @@ function extractText(message) {
     throw new Error('OpenRouter retornou uma resposta vazia.');
 }
 
+/**
+ * Orquestra uma interação completa: monta o contexto, chama o LLM, executa
+ * no máximo uma ferramenta e solicita a resposta final ao modelo.
+ */
 async function generateResponse(userText, context = {}) {
     const messages = [
         {

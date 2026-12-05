@@ -1,11 +1,21 @@
+/**
+ * Zod valida os argumentos recebidos pelo modelo antes de qualquer chamada
+ * ao Home Assistant.
+ */
 const { z } = require('zod');
 
+/**
+ * Allowlist de entidades que podem ser consultadas pelo agente.
+ */
 const allowedEntities = new Set([
     'sensor.temperatura_virtual',
     'sensor.umidade_virtual',
     'media_player.sala_de_estar_32_semp_roku_tv'
 ]);
 
+/**
+ * Allowlist de scripts autorizados para ações de controle.
+ */
 const allowedScripts = new Set([
     'script.ligar_tv_e_abrir_globoplay',
     'script.desligar_tv_da_sala'
@@ -39,6 +49,10 @@ const consultarHistoricoArgsSchema = z.object({
         .max(24)
 }).strict();
 
+/**
+ * Definições expostas ao OpenRouter no formato de function calling.
+ * O modelo escolhe entre estas ferramentas; a execução real passa por executeTool.
+ */
 const toolDefinitions = [
     {
         type: 'function',
@@ -133,6 +147,9 @@ const toolDefinitions = [
 
 ];
 
+/**
+ * Consulta o estado atual de uma entidade autorizada pela API REST do HA.
+ */
 async function consultarEstado(args, homeAssistant) {
     const parsed = consultarEstadoArgsSchema.safeParse(args);
 
@@ -180,6 +197,9 @@ async function consultarEstado(args, homeAssistant) {
     };
 }
 
+/**
+ * Consulta o histórico numérico de temperatura ou umidade.
+ */
 async function consultarHistorico(args, homeAssistant) {
     const parsed = consultarHistoricoArgsSchema.safeParse(args);
 
@@ -276,6 +296,10 @@ async function consultarHistorico(args, homeAssistant) {
     };
 }
 
+/**
+ * Apenas nomes explicitamente tratados abaixo podem alcançar
+ * funções de consulta ou controle.
+ */
 async function executeTool(name, args, homeAssistant) {
     if (name === 'consultar_estado') {
         return consultarEstado(args, homeAssistant);
@@ -299,6 +323,9 @@ async function executeTool(name, args, homeAssistant) {
     };
 }
 
+/**
+ * Executa o script fixo que liga a TV e abre o Globoplay.
+ */
 async function executarScriptTvGloboplay(homeAssistant) {
     const scriptId = 'script.ligar_tv_e_abrir_globoplay';
 
@@ -334,6 +361,9 @@ async function executarScriptTvGloboplay(homeAssistant) {
     };
 }
 
+/**
+ * Executa o script fixo que desliga a TV da sala.
+ */
 async function executarScriptDesligarTv(homeAssistant) {
     const scriptId = 'script.desligar_tv_da_sala';
 
